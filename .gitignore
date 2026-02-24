@@ -16,6 +16,10 @@
 !Autotest_AI_2026_Draft/data/output/*.json
 !Autotest_AI_2026_Draft/data/output/*.md
 
+# Allow input_docs folder
+!Autotest_AI_2026_Draft/data/input_docs/
+!Autotest_AI_2026_Draft/data/input_docs/*.pdf
+
 # Exclude temp/lock files
 Autotest_AI_2026_Draft/data/output/~$*
 Autotest_AI_2026_Draft/data/output/.~lock.*
