@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA 자동화 테스트 프로세스 가이드 v1</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(83,178,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .header p {
+    font-size: 15px;
+    opacity: 0.8;
+    font-weight: 300;
+    position: relative;
+    z-index: 1;
+  }
+  .header-meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 20px;
+    position: relative;
+    z-index: 1;
+    flex-wrap: wrap;
+  }
+  .header-meta .tag {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  /* Container */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Flow Diagram */
+  .flow-section {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .flow-section h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 24px;
+    color: #1a1a2e;
+  }
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    padding: 8px 0;
+  }
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .flow-step:hover { transform: translateY(-4px); }
+  .flow-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+    font-weight: 700;
+    position: relative;
+  }
+  .flow-step-num {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 22px;
+    height: 22px;
+    background: #1a1a2e;
+    color: white;
+    border-radius: 50%;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+  }
+  .flow-label {
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    color: #555;
+    max-width: 90px;
+  }
+  .flow-arrow {
+    font-size: 20px;
+    color: #ccc;
+    margin: 0 6px;
+    padding-bottom: 20px;
+  }
+
+  /* Step Cards */
+  .step-card {
+    background: white;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .step-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  }
+  .step-header {
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .step-title-area { flex: 1; }
+  .step-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .step-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+  .step-subtitle {
+    font-size: 13px;
+    color: #888;
+    margin-top: 2px;
+  }
+  .step-toggle {
+    font-size: 20px;
+    color: #bbb;
+    transition: transform 0.3s;
+    flex-shrink: 0;
+  }
+  .step-toggle.open { transform: rotate(180deg); }
+
+  .step-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .step-body.open { max-height: 4000px; }
+  .step-content {
+    padding: 0 28px 24px;
+    border-top: 1px solid #f0f0f0;
+    padding-top: 20px;
+  }
+
+  /* Inner sections */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 700px) {
+    .info-grid { grid-template-columns: 1fr; }
+  }
+  .info-box {
+    background: #f8f9fb;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .info-box-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .info-box-content {
+    font-size: 14px;
+    color: #333;
+  }
+
+  /* Tables */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .data-table th {
+    background: #f4f6f9;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    color: #555;
+    border-bottom: 2px solid #e8eaed;
+  }
+  .data-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #444;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #fafbfc; }
+
+  /* Tags */
+  .tag-y { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .tag-n { background: #fce4ec; color: #c62828; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+  /* Code block */
+  .code-block {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 16px 20px;
+    border-radius: 10px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 12px 0;
+    white-space: pre;
+  }
+  .code-block .comment { color: #6c7086; }
+  .code-block .key { color: #89b4fa; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .cmd { color: #f9e2af; }
+  .code-block .flag { color: #f38ba8; }
+  .code-block .opt { color: #cba6f7; }
+
+  /* Section labels */
+  .section-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin: 20px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #53b2ff;
+  }
+
+  /* Callout */
+  .callout {
+    background: #fff8e1;
+    border-left: 4px solid #ffc107;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 13px;
+    color: #6d5a00;
+  }
+  .callout-blue {
+    background: #e8f4fd;
+    border-left-color: #2196f3;
+    color: #0d47a1;
+  }
+  .callout-green {
+    background: #e8f5e9;
+    border-left-color: #4caf50;
+    color: #1b5e20;
+  }
+
+  /* Output section */
+  .output-section {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .output-section h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  /* Roadmap */
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 700px) {
+    .roadmap-grid { grid-template-columns: 1fr; }
+  }
+  .roadmap-card {
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #e8eaed;
+  }
+  .roadmap-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .roadmap-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .roadmap-card li {
+    font-size: 13px;
+    color: #555;
+    padding: 4px 0;
+    padding-left: 16px;
+    position: relative;
+  }
+  .roadmap-card li::before {
+    content: '\2192';
+    position: absolute;
+    left: 0;
+    color: #aaa;
+  }
+
+  /* Status section */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media (max-width: 700px) {
+    .status-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .status-card {
+    text-align: center;
+    padding: 20px 12px;
+    border-radius: 12px;
+    background: #f8f9fb;
+  }
+  .status-num {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .status-label {
+    font-size: 12px;
+    color: #888;
+    margin-top: 6px;
+  }
+
+  /* Result badge colors */
+  .result-pass { color: #2e7d32; }
+  .result-fail { color: #c62828; }
+  .result-skip { color: #f57f17; }
+
+  .list-check {
+    list-style: none;
+    padding: 0;
+  }
+  .list-check li {
+    padding: 6px 0;
+    padding-left: 24px;
+    position: relative;
+    font-size: 14px;
+    color: #444;
+  }
+  .list-check li::before {
+    content: '\2713';
+    position: absolute;
+    left: 0;
+    color: #53b2ff;
+    font-weight: 700;
+  }
+
+  /* Execution mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e8eaed;
+  }
+  .mode-tab {
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    color: #888;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .mode-tab:hover { color: #555; }
+  .mode-tab.active {
+    color: #1a1a2e;
+    border-bottom-color: #53b2ff;
+  }
+  .mode-content {
+    display: none;
+  }
+  .mode-content.active {
+    display: block;
+  }
+
+  /* Folder tree */
+  .folder-tree {
+    background: #f8f9fb;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #444;
+    margin: 12px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .folder-tree .dir { color: #1a73e8; font-weight: 600; }
+  .folder-tree .file { color: #555; }
+  .folder-tree .desc { color: #999; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>QA 자동화 테스트 프로세스 가이드</h1>
+  <p>기획서(UID) 기반 TC 자동 생성부터 스크립트 실행, 결과 기록까지의 End-to-End 프로세스</p>
+  <div class="header-meta">
+    <span class="tag">Playwright + Python</span>
+    <span class="tag">LLM 기반 TC 생성</span>
+    <span class="tag">TC Runner 웹 UI</span>
+    <span class="tag">CLI 필터 실행</span>
+    <span class="tag">v10 / 2026-02</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Flow Diagram -->
+  <div class="flow-section">
+    <h2>전체 프로세스 흐름</h2>
+    <div class="flow-diagram">
+      <div class="flow-step" onclick="scrollToStep(1)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#667eea,#764ba2)">
+          <span>&#128196;</span>
+          <span class="flow-step-num">1</span>
+        </div>
+        <span class="flow-label">기획서 업로드</span>
+      </div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-step" onclick="scrollToStep(2)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#f093fb,#f5576c)">
+          <span>&#129302;</span>
+          <span class="flow-step-num">2</span>
+        </div>
+        <span class="flow-label">TC 자동 생성</span>
+      </div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-step" onclick="scrollToStep(3)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">
+          <span>&#128269;</span>
+          <span class="flow-step-num">3</span>
+        </div>
+        <span class="flow-label">UI 탐색/분석</span>
+      </div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-step" onclick="scrollToStep(4)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">
+          <span>&#9881;&#65039;</span>
+          <span class="flow-step-num">4</span>
+        </div>
+        <span class="flow-label">자동화 분류</span>
+      </div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-step" onclick="scrollToStep(5)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#fa709a,#fee140)">
+          <span>&#128187;</span>
+          <span class="flow-step-num">5</span>
+        </div>
+        <span class="flow-label">스크립트 생성</span>
+      </div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-step" onclick="scrollToStep(6)">
+        <div class="flow-circle" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)">
+          <span>&#128202;</span>
+          <span class="flow-step-num">6</span>
+        </div>
+        <span class="flow-label">실행/결과 기록</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="step-card" id="step-1">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#667eea,#764ba2);color:white">&#128196;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#ede7f6;color:#5e35b1">Step 1</span>
+        <div class="step-title">기획서(UID) 업로드</div>
+        <div class="step-subtitle">테스트 대상 기능의 요구사항 원본 자료 제공</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+        <div class="info-grid">
+          <div class="info-box">
+            <div class="info-box-label">입력물</div>
+            <div class="info-box-content">기획서 PDF (UID 문서)</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label">산출물</div>
+            <div class="info-box-content">업로드 완료된 기획서 PDF</div>
+          </div>
+        </div>
+        <div class="section-label"><span class="dot"></span>포함되어야 할 정보</div>
+        <ul class="list-check">
+          <li>화면 설계 및 UI 흐름도</li>
+          <li>기능 명세 및 비즈니스 규칙</li>
+          <li>예외 처리 시나리오</li>
+          <li>데이터 유효성 규칙</li>
+        </ul>
+        <div class="callout">
+          <strong>Tip:</strong> 기획서 페이지 범위가 넓을 경우 핵심 기능 단위로 분할 업로드를 권장합니다. 이미지 기반 PDF보다 텍스트가 포함된 PDF가 분석 정확도가 높습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step-card" id="step-2">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c);color:white">&#129302;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#fce4ec;color:#c62828">Step 2</span>
+        <div class="step-title">TC 자동 생성 (LLM 분석)</div>
+        <div class="step-subtitle">기획서 분석 &rarr; 정형화된 TC 문서 자동 생성</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+        <div class="info-grid">
+          <div class="info-box">
+            <div class="info-box-label">입력물</div>
+            <div class="info-box-content">Step 1의 기획서 PDF</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label">산출물</div>
+            <div class="info-box-content"><code>Full_TestCase_XpERP_V6.xlsx</code></div>
+          </div>
+        </div>
+        <div class="section-label"><span class="dot"></span>TC 문서 표준 컬럼</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>컬럼명</th><th>설명</th><th>예시</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>TC_ID</td><td>고유 식별자</td><td>TC-001</td></tr>
+            <tr><td>대분류</td><td>시스템/모듈 구분</td><td>XpERP, XpBIZ</td></tr>
+            <tr><td>중분류</td><td>기능 단위</td><td>부과마감등록</td></tr>
+            <tr><td>테스트케이스명</td><td>구체적 테스트 내용</td><td>신청리스트 팝업 열기</td></tr>
+            <tr><td>사전조건</td><td>테스트 수행 전 필요 상태</td><td>로그인 완료</td></tr>
+            <tr><td>테스트절차</td><td>단계별 수행 방법</td><td>1) 메뉴 진입 2) 버튼 클릭</td></tr>
+            <tr><td>기대결과</td><td>성공 기준</td><td>팝업 정상 노출</td></tr>
+            <tr><td>우선순위</td><td>중요도</td><td>상 / 중 / 하</td></tr>
+            <tr><td>자동화</td><td>자동화 가능 여부</td><td><span class="tag-y">Y</span> / <span class="tag-n">N</span></td></tr>
+            <tr><td>출처분류</td><td>TC 출처 등급</td><td>S1 / S2 / S3 / S4</td></tr>
+            <tr><td>TestResult</td><td>실행 결과</td><td>PASS / FAIL / SKIP</td></tr>
+          </tbody>
+        </table>
+        <div class="section-label"><span class="dot"></span>출처분류 (V6 기준)</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>등급</th><th>의미</th><th>설명</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>S1</strong></td><td>기획서 직접 도출</td><td>기획서에 명시된 기능/화면에서 직접 도출한 TC</td></tr>
+            <tr><td><strong>S2</strong></td><td>기획서 추론</td><td>기획서 내용에서 합리적으로 추론한 예외 케이스</td></tr>
+            <tr><td><strong>S3</strong></td><td>검토 필요</td><td>기획서에 근거가 약하여 별도 검토가 필요한 TC</td></tr>
+            <tr><td><strong>S4</strong></td><td>시스템 일반</td><td>시스템 공통 품질 항목 (성능, 보안 등)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step-card" id="step-3">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe);color:white">&#128269;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#e1f5fe;color:#0277bd">Step 3</span>
+        <div class="step-title">대상 시스템 UI 탐색 및 셀렉터 수집</div>
+        <div class="step-subtitle">실제 UI 구조 파악 &mdash; 자동화의 핵심 단계</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+        <div class="callout callout-blue">
+          <strong>이 단계가 가장 중요합니다.</strong> 기획서에는 실제 UI의 기술적 세부사항(팝업 타입, iframe 구조, 라디오 버튼 value 등)이 포함되지 않습니다. 스크립트 안정성의 80%가 이 단계에서 결정됩니다.
+        </div>
+        <div class="info-grid">
+          <div class="info-box">
+            <div class="info-box-label">입력물</div>
+            <div class="info-box-content">테스트 대상 시스템 URL + 접속 계정</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label">산출물</div>
+            <div class="info-box-content">메뉴트리 문서 + 셀렉터 매핑 정보</div>
+          </div>
+        </div>
+        <div class="section-label"><span class="dot"></span>수집 대상 정보</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>항목</th><th>설명</th><th>예시</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>메뉴 이동 방식</td><td>JS 함수, URL 직접 이동 등</td><td><code>MenuCall('IMPO9010')</code></td></tr>
+            <tr><td>팝업 구조</td><td>window.open, 레이어, iframe</td><td><code>openPopup('/bindURL/...')</code></td></tr>
+            <tr><td>iframe 구조</td><td>중첩 iframe 여부</td><td><code>frame[src*="xperp"]</code></td></tr>
+            <tr><td>버튼/입력 셀렉터</td><td>CSS/XPath 셀렉터</td><td><code>#userId</code></td></tr>
+            <tr><td>특수 동작</td><td>더블클릭, 라디오, 확인 팝업</td><td>단지 선택 &rarr; 더블클릭 &rarr; 접속 사유</td></tr>
+            <tr><td>인증 흐름</td><td>로그인 방식, 보안 모듈</td><td><code>loginValidCheck()</code></td></tr>
+          </tbody>
+        </table>
+        <div class="section-label"><span class="dot"></span>수행 방법</div>
+        <ul class="list-check">
+          <li>브라우저 개발자 도구(F12)로 대상 시스템 접속</li>
+          <li>주요 화면별 DOM 구조, 이벤트 핸들러, Network 요청 확인</li>
+          <li>Chrome Extension 또는 Playwright codegen 활용한 셀렉터 자동 수집</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="step-card" id="step-4">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7);color:white">&#9881;&#65039;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#e8f5e9;color:#2e7d32">Step 4</span>
+        <div class="step-title">자동화 분류 및 설정값 정리</div>
+        <div class="step-subtitle">자동화 가능 항목 분류 + 환경 설정 분리</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+        <div class="section-label"><span class="dot"></span>자동화 가능 여부 분류 기준</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>구분</th><th>자동화 가능 <span class="tag-y">Y</span></th><th>자동화 불가 <span class="tag-n">N</span></th></tr>
+          </thead>
+          <tbody>
+            <tr><td>UI 조작</td><td>버튼 클릭, 입력, 조회</td><td>&mdash;</td></tr>
+            <tr><td>데이터 확인</td><td>화면 내 텍스트/컬럼 존재 여부</td><td>DB 직접 확인 필요</td></tr>
+            <tr><td>외부 연동</td><td>&mdash;</td><td>알림톡 수신, SMS 확인</td></tr>
+            <tr><td>비즈니스 로직</td><td>단일 화면 내 검증</td><td>복수 시스템 연동, 기간 경과</td></tr>
+            <tr><td>보안/권한</td><td>로그인 후 접근 가능 화면</td><td>OTP, 2차 인증 필요</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label"><span class="dot"></span>환경 설정 (스크립트 내장 CONFIG)</div>
+        <div class="callout callout-blue">
+          <strong>v10 변경사항:</strong> config.json 외부 파일 대신 스크립트 내장 CONFIG 딕셔너리를 사용합니다. 환경변수로 개별 값을 오버라이드할 수 있습니다.
+        </div>
+        <div class="code-block"><span class="comment"># 스크립트 내장 CONFIG (3_Run_XpERP_TC_Draft_Test_v10.py)</span>
+CONFIG = {
+    <span class="key">"url"</span>:       os.environ.get(<span class="str">"TC_URL"</span>, <span class="str">"https://devel.xperp.co.kr/login.do"</span>),
+    <span class="key">"user_id"</span>:   os.environ.get(<span class="str">"TC_USER_ID"</span>, <span class="str">"qa00005"</span>),
+    <span class="key">"user_pw"</span>:   os.environ.get(<span class="str">"TC_USER_PW"</span>, <span class="str">"a123456789"</span>),
+    <span class="key">"dangi_code"</span>: os.environ.get(<span class="str">"TC_DANGI_CODE"</span>, <span class="str">"00130"</span>),
+    <span class="key">"timeout"</span>:   <span class="str">10000</span>,
+    <span class="key">"slow_mo"</span>:   int(os.environ.get(<span class="str">"TC_SLOW_MO"</span>, <span class="str">"300"</span>)),
+    <span class="key">"headless"</span>:  os.environ.get(<span class="str">"TC_HEADLESS"</span>, <span class="str">"0"</span>) == <span class="str">"1"</span>,
+}</div>
+        <div class="section-label"><span class="dot"></span>환경변수 오버라이드</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>환경변수</th><th>기본값</th><th>설명</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>TC_URL</code></td><td>https://devel.xperp.co.kr/login.do</td><td>테스트 대상 URL</td></tr>
+            <tr><td><code>TC_USER_ID</code></td><td>qa00005</td><td>로그인 아이디</td></tr>
+            <tr><td><code>TC_USER_PW</code></td><td>a123456789</td><td>로그인 비밀번호</td></tr>
+            <tr><td><code>TC_DANGI_CODE</code></td><td>00130</td><td>단지 코드</td></tr>
+            <tr><td><code>TC_SLOW_MO</code></td><td>300</td><td>Playwright slowMo (ms)</td></tr>
+            <tr><td><code>TC_HEADLESS</code></td><td>0</td><td>1로 설정 시 헤드리스 모드</td></tr>
+            <tr><td><code>TC_BROWSER</code></td><td>chromium</td><td>브라우저 종류</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="step-card" id="step-5">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#fa709a,#fee140);color:white">&#128187;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#fff3e0;color:#e65100">Step 5</span>
+        <div class="step-title">스크립트 생성 및 Phase별 검증</div>
+        <div class="step-subtitle">자동화 TC 스크립트 작성 + 단계별 동작 검증</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+        <div class="section-label"><span class="dot"></span>스크립트 구조 (v10)</div>
+        <div class="code-block"><span class="comment"># Phase 구조 (v10 — TC_REGISTRY 기반 모듈화)</span>
+<span class="cmd">Phase 0</span>     : 로그인
+<span class="cmd">Phase 0.5</span>   : 단지변경 (팝업 &rarr; 검색 &rarr; 더블클릭 &rarr; 접속 사유 &rarr; 변경)
+<span class="cmd">Phase 1</span>     : 부과마감등록 화면 이동
+<span class="cmd">Phase 2</span>     : 전자고지서 신청리스트 팝업
+<span class="cmd">Phase 2.5</span>   : 부과마감 실행/취소
+<span class="cmd">Phase 3</span>     : 발송내역
+<span class="cmd">Phase 3.5</span>   : 알림톡 발송
+<span class="cmd">Phase 4</span>     : 전자고지서현황
+<span class="cmd">Phase 4.5</span>   : 전자고지서 메뉴/리포트
+<span class="cmd">Phase 5</span>     : 입주등록/입주관리/거래처등록
+<span class="cmd">Phase 7~8</span>   : 고지서출력, 알림톡 자동발송, 개인정보, 세션/정합성
+<span class="cmd">Phase Final</span> : 결과 출력 + JSON/HTML 저장 + Excel TestResult 자동 기록</div>
+
+        <div class="section-label"><span class="dot"></span>TC 레지스트리 (TC_REGISTRY)</div>
+        <div class="callout callout-blue">
+          <strong>v10 핵심 변경:</strong> 모든 TC는 <code>TC_REGISTRY</code> 딕셔너리에 등록되어 관리됩니다. Phase, 카테고리, 출처등급, 자동화 여부를 기반으로 선택적 실행이 가능합니다.
+        </div>
+        <div class="code-block"><span class="comment"># TC_REGISTRY 구조 예시</span>
+TC_REGISTRY = {
+    <span class="str">"TC-001"</span>: {
+        <span class="key">"phase"</span>: 2,
+        <span class="key">"category"</span>: <span class="str">"XpERP"</span>,
+        <span class="key">"sub"</span>: <span class="str">"부과마감등록"</span>,
+        <span class="key">"name"</span>: <span class="str">"부과마감등록 화면 전자고지서 필드 표기 변경 확인"</span>,
+        <span class="key">"src"</span>: <span class="str">"S1"</span>,
+        <span class="key">"auto"</span>: <span class="str">"Y"</span>
+    },
+    ...
+}</div>
+
+        <div class="section-label"><span class="dot"></span>Phase 의존 관계</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Phase</th><th>선행 Phase</th><th>설명</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Phase 2~3.5</td><td>0, 0.5, 1</td><td>로그인 + 단지변경 + 부과마감등록 화면 필요</td></tr>
+            <tr><td>Phase 4~8</td><td>0, 0.5</td><td>로그인 + 단지변경 필요</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label"><span class="dot"></span>공통 헬퍼 함수</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>함수명</th><th>용도</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>navigate_menu()</code></td><td>MenuCall JS로 메뉴 이동</td></tr>
+            <tr><td><code>get_active_frame()</code></td><td>활성 iframe 반환</td></tr>
+            <tr><td><code>close_all_alerts()</code></td><td>알림 팝업 자동 닫기</td></tr>
+            <tr><td><code>log_result()</code></td><td>TC 결과 기록</td></tr>
+            <tr><td><code>capture_screenshot()</code></td><td>TC별 스크린샷 자동 캡처</td></tr>
+            <tr><td><code>update_tc_excel()</code></td><td>Excel TestResult 컬럼 자동 업데이트</td></tr>
+            <tr><td><code>wait_or_skip()</code></td><td>대화형/서버모드 자동 분기</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 6: Execution — the main highlight -->
+  <div class="step-card" id="step-6">
+    <div class="step-header" onclick="toggleStep(this)">
+      <div class="step-icon" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb);color:white">&#128202;</div>
+      <div class="step-title-area">
+        <span class="step-badge" style="background:#f3e5f5;color:#7b1fa2">Step 6</span>
+        <div class="step-title">전체 실행 및 결과 자동 기록</div>
+        <div class="step-subtitle">UI 모드 (TC Runner) 또는 CLI 명령어 모드로 실행</div>
+      </div>
+      <span class="step-toggle">&#9660;</span>
+    </div>
+    <div class="step-body">
+      <div class="step-content">
+
+        <div class="section-label"><span class="dot"></span>사전 준비 (최초 1회)</div>
+        <div class="code-block"><span class="comment"># Python 패키지 설치</span>
+<span class="cmd">pip install</span> playwright openpyxl
+
+<span class="comment"># Playwright 브라우저 설치</span>
+<span class="cmd">playwright install</span> chromium</div>
+
+        <!-- Mode Tabs -->
+        <div class="mode-tabs">
+          <div class="mode-tab active" onclick="switchMode('ui', this)">&#127912; UI 모드 (TC Runner)</div>
+          <div class="mode-tab" onclick="switchMode('cli', this)">&#9000;&#65039; CLI 명령어 모드</div>
+        </div>
+
+        <!-- UI Mode -->
+        <div class="mode-content active" id="mode-ui">
+          <div class="callout callout-green">
+            <strong>TC Runner 웹 UI</strong>는 브라우저에서 테스트를 설정하고, 실행 상태를 실시간 모니터링하며, 결과를 즉시 확인할 수 있는 통합 인터페이스입니다.
+          </div>
+
+          <div class="section-label"><span class="dot"></span>서버 시작</div>
+          <div class="code-block"><span class="comment"># TC Runner 서버 시작</span>
+<span class="cmd">cd</span> data/output
+<span class="cmd">python</span> 5_TC_Runner_Server.py
+
+<span class="comment"># 서버 시작 후 브라우저에서 접속</span>
+<span class="comment"># http://localhost:8089</span></div>
+
+          <div class="section-label"><span class="dot"></span>TC Runner UI 구성</div>
+          <table class="data-table">
+            <thead>
+              <tr><th>영역</th><th>기능</th><th>설명</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>탭 바</strong></td><td>메뉴 트리 매핑 / TC Runner 전환</td><td>상단 탭으로 두 화면 전환</td></tr>
+              <tr><td><strong>테스트 설정 패널</strong></td><td>실행 스크립트, TC문서, URL, 계정 설정</td><td>TC Runner 탭 좌측에 표시</td></tr>
+              <tr><td><strong>TC 테이블</strong></td><td>전체 TC 목록 + 실행 결과</td><td>PASS/FAIL/SKIP 색상 표시</td></tr>
+              <tr><td><strong>Summary 바</strong></td><td>Total / PASS / FAIL / SKIP 현황</td><td>프로그레스 바 포함</td></tr>
+              <tr><td><strong>로그 패널</strong></td><td>실시간 실행 로그</td><td>실행 중 현재 TC_ID 표시</td></tr>
+            </tbody>
+          </table>
+
+          <div class="section-label"><span class="dot"></span>실행 흐름</div>
+          <ul class="list-check">
+            <li>서버 시작 (<code>python 5_TC_Runner_Server.py</code>) &rarr; <code>http://localhost:8089</code> 접속</li>
+            <li>테스트 설정 패널에서 실행 스크립트 / TC 문서 / 접속 정보 확인</li>
+            <li><strong>테스트 실행</strong> 버튼 클릭 &rarr; 실시간 로그 + 현재 수행 TC_ID 표시</li>
+            <li>테스트 완료 후 TC 테이블에서 결과 확인 (행 클릭 시 스크린샷 조회)</li>
+            <li><strong>HTML 리포트 보기</strong> 버튼으로 상세 리포트 확인</li>
+            <li><strong>데이터 초기화</strong> 버튼으로 화면 UI 클리어 (결과 파일은 유지됨)</li>
+          </ul>
+
+          <div class="section-label"><span class="dot"></span>TC Runner API 엔드포인트</div>
+          <table class="data-table">
+            <thead>
+              <tr><th>Method</th><th>Path</th><th>설명</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>GET</td><td><code>/</code></td><td>TC Runner UI 페이지</td></tr>
+              <tr><td>GET</td><td><code>/api/status</code></td><td>실행 상태 + 현재 TC_ID 조회</td></tr>
+              <tr><td>GET</td><td><code>/api/logs</code></td><td>실행 로그 조회</td></tr>
+              <tr><td>GET</td><td><code>/api/results</code></td><td>테스트 결과 JSON 조회</td></tr>
+              <tr><td>GET</td><td><code>/api/scripts</code></td><td>사용 가능한 스크립트 목록</td></tr>
+              <tr><td>GET</td><td><code>/api/files</code></td><td>매핑 탭 파일 목록</td></tr>
+              <tr><td>POST</td><td><code>/api/run</code></td><td>테스트 실행 시작</td></tr>
+              <tr><td>POST</td><td><code>/api/stop</code></td><td>실행 중 테스트 중지</td></tr>
+              <tr><td>POST</td><td><code>/api/reset</code></td><td>화면 데이터 초기화</td></tr>
+              <tr><td>GET</td><td><code>/report</code></td><td>HTML 리포트 조회</td></tr>
+              <tr><td>GET</td><td><code>/screenshots/...</code></td><td>스크린샷 이미지 조회</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CLI Mode -->
+        <div class="mode-content" id="mode-cli">
+          <div class="callout callout-green">
+            <strong>CLI 모드</strong>는 터미널에서 직접 스크립트를 실행합니다. 다양한 필터 옵션으로 특정 TC만 선택 실행하거나 TC 목록을 확인할 수 있습니다.
+          </div>
+
+          <div class="section-label"><span class="dot"></span>기본 실행</div>
+          <div class="code-block"><span class="comment"># 전체 TC 실행</span>
+<span class="cmd">cd</span> data/output
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py
+
+<span class="comment"># TC 목록만 보기 (실행하지 않음)</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--list</span></div>
+
+          <div class="section-label"><span class="dot"></span>CLI 옵션 레퍼런스</div>
+          <table class="data-table">
+            <thead>
+              <tr><th>옵션</th><th>값 형식</th><th>설명</th><th>예시</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code><span class="flag">--list</span></code></td>
+                <td>(플래그)</td>
+                <td>TC 목록 출력 후 종료 (실행하지 않음)</td>
+                <td><code>--list</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--tc</span></code></td>
+                <td>TC_ID [TC_ID ...]</td>
+                <td>특정 TC만 실행 (공백 또는 쉼표 구분)</td>
+                <td><code>--tc TC-001 TC-002</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--category</span></code></td>
+                <td>대분류 [...]</td>
+                <td>대분류 필터</td>
+                <td><code>--category XpERP</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--sub</span></code></td>
+                <td>중분류 [...]</td>
+                <td>중분류 필터</td>
+                <td><code>--sub 부과마감등록</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--phase</span></code></td>
+                <td>Phase번호 [...]</td>
+                <td>Phase 필터 (선행 Phase 자동 포함)</td>
+                <td><code>--phase 2 3</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--source-level</span></code></td>
+                <td>등급 [...]</td>
+                <td>출처등급 필터 (S1~S4)</td>
+                <td><code>--source-level S1</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--headless</span></code></td>
+                <td>(플래그)</td>
+                <td>헤드리스 모드 (브라우저 UI 없이 실행)</td>
+                <td><code>--headless</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="flag">--browser</span></code></td>
+                <td>브라우저명</td>
+                <td>브라우저 지정 (chromium/chrome/firefox/edge)</td>
+                <td><code>--browser chrome</code></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="section-label"><span class="dot"></span>활용 예시</div>
+          <div class="code-block"><span class="comment"># 특정 TC만 실행</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--tc</span> <span class="str">TC-001 TC-002 TC-003</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--tc</span> <span class="str">TC-001,TC-002,TC-003</span>
+
+<span class="comment"># 특정 카테고리만 실행</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--category</span> <span class="str">XpERP</span>
+
+<span class="comment"># 특정 중분류만 실행</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--sub</span> <span class="str">부과마감등록</span>
+
+<span class="comment"># 특정 Phase만 (선행 Phase 자동 포함)</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--phase</span> <span class="str">2 3</span>
+
+<span class="comment"># S1 출처 등급만 실행</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--source-level</span> <span class="str">S1</span>
+
+<span class="comment"># 필터 조합 (XpERP + S1 + Phase 2)</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--category</span> <span class="str">XpERP</span> <span class="flag">--source-level</span> <span class="str">S1</span> <span class="flag">--phase</span> <span class="str">2</span>
+
+<span class="comment"># TC 목록 필터링 보기</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--list</span> <span class="flag">--category</span> <span class="str">XpERP</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--list</span> <span class="flag">--source-level</span> <span class="str">S1 S2</span>
+
+<span class="comment"># 헤드리스 + Chrome 브라우저</span>
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py <span class="flag">--headless</span> <span class="flag">--browser</span> <span class="str">chrome</span>
+
+<span class="comment"># 환경변수로 접속 정보 오버라이드</span>
+<span class="cmd">TC_URL</span>=<span class="str">"https://staging.xperp.co.kr/login.do"</span> \
+<span class="cmd">TC_USER_ID</span>=<span class="str">"testuser"</span> \
+<span class="cmd">python</span> 3_Run_XpERP_TC_Draft_Test_v10.py</div>
+        </div>
+
+        <!-- Result (common to both modes) -->
+        <div class="section-label"><span class="dot"></span>결과 산출물</div>
+        <div class="callout callout-blue">
+          <strong>v10:</strong> 모든 결과물은 <code>TestResult/YYYYMMDD_HHMMSS/</code> 타임스탬프 폴더에 저장됩니다. 실행마다 독립적인 결과 폴더가 생성되어 이력이 보존됩니다.
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>파일</th><th>위치</th><th>내용</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>TC_Draft_Test_Result.json</code></td><td>TestResult/YYYYMMDD_HHMMSS/</td><td>실행 결과 상세 (TC별 상태, 타임스탬프, 에러 내용)</td></tr>
+            <tr><td><code>TC_Draft_Test_Result.html</code></td><td>TestResult/YYYYMMDD_HHMMSS/</td><td>시각적 HTML 리포트 (Summary + TC별 상세)</td></tr>
+            <tr><td><code>Full_TestCase_XpERP_V6.xlsx</code></td><td>TestResult/YYYYMMDD_HHMMSS/</td><td>TestResult 컬럼 자동 업데이트된 Excel (복사본)</td></tr>
+            <tr><td>스크린샷 이미지</td><td>screenshots/YYYYMMDD_HHMMSS/TC-xxx_이름/</td><td>TC별 PASS/FAIL 스크린샷 (PNG)</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label"><span class="dot"></span>결과 상태 정의</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>상태</th><th>의미</th><th>후속 조치</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong class="result-pass">PASS</strong></td><td>기대결과 충족</td><td>없음</td></tr>
+            <tr><td><strong class="result-fail">FAIL</strong></td><td>기대결과 미충족</td><td>원인 분석 &rarr; 기능 결함 or 스크립트 수정</td></tr>
+            <tr><td><strong class="result-skip">SKIP</strong></td><td>선행 조건 미충족 / 미배포</td><td>기능 배포 후 재실행</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder Structure -->
+  <div class="output-section">
+    <h2>&#128193; 폴더 구조</h2>
+    <div class="folder-tree">
+<span class="dir">data/output/</span>
+  <span class="file">3_Run_XpERP_TC_Draft_Test_v10.py</span>   <span class="desc">-- 자동화 테스트 스크립트 (v10)</span>
+  <span class="file">4_TC_Runner_UI.html</span>                 <span class="desc">-- TC Runner 웹 UI</span>
+  <span class="file">5_TC_Runner_Server.py</span>               <span class="desc">-- TC Runner HTTP 서버 (port 8089)</span>
+  <span class="file">Full_TestCase_XpERP_V6.xlsx</span>         <span class="desc">-- TC 문서 (V6 기준)</span>
+  <span class="file">uid_menu_tree.json</span>                  <span class="desc">-- 메뉴트리 매핑 JSON</span>
+  <span class="file">QA_Automation_Process_Guide_v1.html</span> <span class="desc">-- 이 문서</span>
+  <span class="dir">TestResult/</span>                         <span class="desc">-- 테스트 결과 루트</span>
+    <span class="dir">20260224_153000/</span>                  <span class="desc">-- 실행 타임스탬프별 폴더</span>
+      <span class="file">TC_Draft_Test_Result.json</span>       <span class="desc">-- 결과 JSON</span>
+      <span class="file">TC_Draft_Test_Result.html</span>       <span class="desc">-- 결과 HTML 리포트</span>
+      <span class="file">Full_TestCase_XpERP_V6.xlsx</span>     <span class="desc">-- 결과 기록된 Excel 복사본</span>
+  <span class="dir">screenshots/</span>                        <span class="desc">-- 스크린샷 루트</span>
+    <span class="dir">20260224_153000/</span>                  <span class="desc">-- 실행 타임스탬프별 폴더</span>
+      <span class="dir">TC-001_부과마감등록_화면.../</span>     <span class="desc">-- TC별 스크린샷 폴더</span>
+        <span class="file">TC-001_PASS_153012.png</span>        <span class="desc">-- 스크린샷 이미지</span>
+    </div>
+  </div>
+
+  <!-- Output Summary -->
+  <div class="output-section">
+    <h2>&#128193; 전체 산출물 맵</h2>
+    <table class="data-table">
+      <thead>
+        <tr><th>Step</th><th>산출물</th><th>파일명</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Step 1</td><td>기획서 원본</td><td><code>input_docs/간편전자고지서_기획안.pdf</code></td></tr>
+        <tr><td>Step 2</td><td>TC 문서 (Excel V6)</td><td><code>Full_TestCase_XpERP_V6.xlsx</code></td></tr>
+        <tr><td>Step 3</td><td>메뉴트리 매핑 JSON</td><td><code>uid_menu_tree.json</code></td></tr>
+        <tr><td>Step 4</td><td>환경 설정</td><td>스크립트 내장 <code>CONFIG</code> (환경변수 오버라이드)</td></tr>
+        <tr><td>Step 5</td><td>자동화 스크립트</td><td><code>3_Run_XpERP_TC_Draft_Test_v10.py</code></td></tr>
+        <tr><td>Step 6-a</td><td>TC Runner 서버</td><td><code>5_TC_Runner_Server.py</code> + <code>4_TC_Runner_UI.html</code></td></tr>
+        <tr><td>Step 6-b</td><td>결과 JSON</td><td><code>TestResult/YYYYMMDD_HHMMSS/TC_Draft_Test_Result.json</code></td></tr>
+        <tr><td>Step 6-c</td><td>결과 HTML 리포트</td><td><code>TestResult/YYYYMMDD_HHMMSS/TC_Draft_Test_Result.html</code></td></tr>
+        <tr><td>Step 6-d</td><td>결과 Excel</td><td><code>TestResult/YYYYMMDD_HHMMSS/Full_TestCase_XpERP_V6.xlsx</code></td></tr>
+        <tr><td>Step 6-e</td><td>스크린샷</td><td><code>screenshots/YYYYMMDD_HHMMSS/TC-xxx_이름/</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Current Status -->
+  <div class="output-section">
+    <h2>&#128204; 현재 프로젝트 적용 현황</h2>
+    <div class="status-grid">
+      <div class="status-card">
+        <div class="status-num" style="color:#1a1a2e">58</div>
+        <div class="status-label">전체 TC (레지스트리)</div>
+      </div>
+      <div class="status-card">
+        <div class="status-num" style="color:#2e7d32">36</div>
+        <div class="status-label">자동화 대상 (Y)</div>
+      </div>
+      <div class="status-card">
+        <div class="status-num" style="color:#0277bd">v10</div>
+        <div class="status-label">스크립트 버전</div>
+      </div>
+      <div class="status-card">
+        <div class="status-num" style="color:#f57f17">22</div>
+        <div class="status-label">수동 테스트 (N)</div>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <table class="data-table">
+        <thead>
+          <tr><th>항목</th><th>값</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>TC 문서 버전</td><td>V6 (출처분류 S1~S4)</td></tr>
+          <tr><td>스크립트 파일</td><td><code>3_Run_XpERP_TC_Draft_Test_v10.py</code></td></tr>
+          <tr><td>TC Runner 서버</td><td><code>5_TC_Runner_Server.py</code> (port 8089)</td></tr>
+          <tr><td>대상 시스템</td><td>devel.xperp.co.kr</td></tr>
+          <tr><td>Phase 수</td><td>11개 (Phase 0 ~ Phase 8)</td></tr>
+          <tr><td>실행 모드</td><td>UI 모드 (TC Runner) / CLI 명령어 모드</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+function toggleStep(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.step-toggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+function scrollToStep(num) {
+  const el = document.getElementById('step-' + num);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const header = el.querySelector('.step-header');
+    const body = el.querySelector('.step-body');
+    if (!body.classList.contains('open')) {
+      toggleStep(header);
+    }
+  }
+}
+
+function switchMode(mode, tabEl) {
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mode-content').forEach(c => c.classList.remove('active'));
+  tabEl.classList.add('active');
+  document.getElementById('mode-' + mode).classList.add('active');
+}
+</script>
+</body>
+</html>

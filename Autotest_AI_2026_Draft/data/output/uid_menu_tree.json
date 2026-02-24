@@ -1,0 +1,223 @@
+{
+  "title": "간편전자고지서 기획안 v0.15 — UID 메뉴 트리",
+  "source": "아파트아이비회원_간편전자고지서신청기획안_v.0.15_20260120.pdf",
+  "match_by": "sub_category",
+  "systems": [
+    {
+      "name": "XpERP",
+      "label": "관리사무소 ERP",
+      "icon": "🏢",
+      "badge_class": "b-erp",
+      "menus": [
+        {
+          "name": "부과",
+          "icon": "📂",
+          "children": [
+            {
+              "name": "부과마감",
+              "icon": "📁",
+              "children": [
+                {
+                  "name": "부과마감등록",
+                  "uid": "IMPO9010",
+                  "icon": "🖥️",
+                  "type": "screen",
+                  "children": [
+                    {
+                      "name": "전자고지서 신청리스트 팝업",
+                      "uid": "IMPO9011",
+                      "icon": "🪟",
+                      "type": "popup",
+                      "tc_match": ["전자고지서 신청리스트 팝업"]
+                    },
+                    {
+                      "name": "간편전자고지서 발송내역 팝업",
+                      "icon": "📋",
+                      "type": "popup",
+                      "tc_match": ["간편전자고지서 발송내역"]
+                    },
+                    {
+                      "name": "알림톡 발송 세대선택",
+                      "icon": "💬",
+                      "type": "popup",
+                      "tc_match": ["알림톡 발송 세대 선택"]
+                    },
+                    {
+                      "name": "간편전자고지서 자동발송",
+                      "icon": "⚡",
+                      "type": "feature",
+                      "tc_match": ["간편전자고지서 자동발송"]
+                    },
+                    {
+                      "name": "개인정보 처리방침",
+                      "icon": "🔒",
+                      "type": "feature",
+                      "tc_match": ["개인정보 처리방침"]
+                    }
+                  ]
+                },
+                {
+                  "name": "전자고지서 리포트",
+                  "icon": "📈",
+                  "type": "screen",
+                  "tc_match": ["전자고지서 리포트"]
+                }
+              ]
+            },
+            {
+              "name": "관리비부과조회",
+              "icon": "📁",
+              "children": [
+                {
+                  "name": "고지서출력",
+                  "uid": "BILL1010",
+                  "icon": "🖨️",
+                  "type": "screen",
+                  "tc_match": ["간편전자고지서 세대 제외", "종이고지서 미출력 리스트"]
+                },
+                {
+                  "name": "고지서출력환경",
+                  "uid": "BILL9010",
+                  "icon": "⚙️",
+                  "type": "screen",
+                  "tc_match": ["알림톡고지서 일괄적용"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "입주",
+          "icon": "📂",
+          "children": [
+            {
+              "name": "입주등록",
+              "uid": "OCCP1010",
+              "icon": "🖥️",
+              "type": "screen",
+              "tc_match": ["전자고지서 필드 변경", "세대주 정보변경 해지"]
+            }
+          ]
+        },
+        {
+          "name": "전자고지서현황 (관리자)",
+          "uid": "IMPO9012",
+          "icon": "📈",
+          "type": "screen",
+          "tc_match": ["관리자 페이지"]
+        }
+      ]
+    },
+    {
+      "name": "XpBIZ",
+      "label": "관리단 업무 시스템",
+      "icon": "🏗️",
+      "badge_class": "b-biz",
+      "menus": [
+        {
+          "name": "입주",
+          "icon": "📂",
+          "children": [
+            {
+              "name": "입주관리",
+              "uid": "OCCP1041",
+              "icon": "🖥️",
+              "type": "screen",
+              "tc_match_category": "입주관리"
+            },
+            {
+              "name": "입주자관리",
+              "uid": "OCCP1042",
+              "icon": "🖥️",
+              "type": "screen",
+              "tc_match_category": "입주자관리"
+            }
+          ]
+        },
+        {
+          "name": "회계",
+          "icon": "📂",
+          "children": [
+            {
+              "name": "거래처등록",
+              "uid": "ACCT1090",
+              "icon": "🖥️",
+              "type": "screen",
+              "tc_match_category": "거래처등록"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "아파트아이",
+      "label": "비회원/회원 서비스",
+      "icon": "📱",
+      "badge_class": "b-apti",
+      "menus": [
+        {
+          "name": "비회원 신청",
+          "icon": "📱",
+          "children": [
+            {"name": "랜딩페이지 접속", "icon": "🌐", "type": "feature", "tc_match": ["랜딩페이지 접속"]},
+            {"name": "정상 신청", "icon": "✅", "type": "feature", "tc_match": ["정상 신청"]},
+            {"name": "입력값 검증", "icon": "⚠️", "type": "feature", "tc_match": ["입력값 검증"]},
+            {"name": "30일 재신청 제한", "icon": "🔒", "type": "feature", "tc_match": ["30일 재신청 제한"]},
+            {"name": "동일세대 기존 신청자 해지", "icon": "🔄", "type": "feature", "tc_match": ["동일세대 기존 신청자 해지"]},
+            {"name": "신청 UI 상세", "icon": "🎨", "type": "feature", "tc_match": ["신청 UI 상세"]},
+            {"name": "경계값/동시성 테스트", "icon": "📏", "type": "feature", "tc_match": ["경계값 테스트", "동시성 테스트"]}
+          ]
+        },
+        {
+          "name": "비회원 해지",
+          "icon": "📱",
+          "children": [
+            {"name": "해지 랜딩/처리", "icon": "🌐", "type": "feature", "tc_match": ["해지 랜딩페이지", "해지 처리"]},
+            {"name": "해지 UI 상세", "icon": "🎨", "type": "feature", "tc_match": ["해지 UI 상세"]}
+          ]
+        },
+        {
+          "name": "회원 로그인/가입",
+          "icon": "👤",
+          "children": [
+            {"name": "간편전자고지 팝업", "icon": "🪟", "type": "feature", "tc_match": ["간편전자고지 신청세대 팝업"]},
+            {"name": "우리집 등록 전자고지 안내", "icon": "📝", "type": "feature", "tc_match": ["우리집 등록 전자고지 안내"]}
+          ]
+        },
+        {
+          "name": "알림톡 고지서 화면",
+          "icon": "📱",
+          "children": [
+            {"name": "고지서 화면 상세", "icon": "📄", "type": "feature", "tc_match": ["고지서 화면 상세"]}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "알림톡",
+      "label": "메시지 템플릿",
+      "icon": "💬",
+      "badge_class": "b-noti",
+      "menus": [
+        {"name": "APTI_027_01", "label": "세대주 전체발송", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_01"},
+        {"name": "APTI_027_02", "label": "동일세대 해지", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_02"},
+        {"name": "APTI_027_03", "label": "ERP 정보변경", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_03"},
+        {"name": "APTI_027_04", "label": "전출처리 해지", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_04"},
+        {"name": "APTI_027_05", "label": "관리소 요청", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_05"},
+        {"name": "APTI_027_06", "label": "단지코드 변경", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_06"},
+        {"name": "APTI_027_07", "label": "서비스 종료", "icon": "📨", "type": "template", "tc_match_category": "APTI_027_07"}
+      ]
+    },
+    {
+      "name": "API",
+      "label": "데이터 정합성",
+      "icon": "🔗",
+      "badge_class": "b-api",
+      "menus": [
+        {"name": "신청 API", "icon": "🔗", "type": "feature", "tc_match_category": "신청 API"},
+        {"name": "해지 API", "icon": "🔗", "type": "feature", "tc_match_category": "해지 API"},
+        {"name": "통합전출 API", "icon": "🔗", "type": "feature", "tc_match_category": "통합전출 API"}
+      ]
+    }
+  ]
+}

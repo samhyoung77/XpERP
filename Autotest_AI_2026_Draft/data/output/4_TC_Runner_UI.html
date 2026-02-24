@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XpERP TC Runner - 간편전자고지서 QA</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+.header { background: linear-gradient(135deg, #1e293b, #334155); padding: 20px 30px; border-bottom: 1px solid #475569; display: flex; justify-content: space-between; align-items: center; }
+.header h1 { font-size: 1.3rem; color: #f8fafc; }
+.header h1 span { color: #38bdf8; }
+.header .version { color: #94a3b8; font-size: 0.85rem; display: flex; align-items: center; gap: 12px; }
+.conn-badge { padding: 3px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; }
+.conn-badge.connected { background: rgba(34,197,94,0.15); color: #22c55e; }
+.conn-badge.disconnected { background: rgba(239,68,68,0.15); color: #ef4444; }
+.conn-badge.standalone { background: rgba(245,158,11,0.15); color: #f59e0b; }
+
+.main { min-height: calc(100vh - 70px); }
+.runner-layout { display: grid; grid-template-columns: 320px 1fr; min-height: calc(100vh - 120px); }
+
+/* Left Panel - Config */
+.config-panel { background: #1e293b; padding: 20px; border-right: 1px solid #334155; overflow-y: auto; }
+.config-panel h3 { color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px; }
+.form-group input, .form-group select { width: 100%; padding: 8px 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; }
+.form-group input:focus, .form-group select:focus { outline: none; border-color: #38bdf8; }
+.form-group label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 6px; cursor: pointer; margin-bottom: 0; }
+.form-group label input[type="checkbox"] { width: auto; margin: 0; flex-shrink: 0; }
+
+.btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+.btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; }
+.btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #2563eb); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-stop { background: linear-gradient(135deg, #dc2626, #ef4444); color: white; margin-top: 8px; }
+.btn-stop:hover { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+.btn-report { background: linear-gradient(135deg, #7c3aed, #8b5cf6); color: white; margin-top: 8px; font-size: 0.82rem; padding: 8px 16px; }
+.btn-report:hover { background: linear-gradient(135deg, #6d28d9, #7c3aed); }
+
+.divider { border-top: 1px solid #334155; margin: 16px 0; }
+
+/* Right Panel - Results */
+.results-panel { padding: 20px; overflow-y: auto; }
+
+/* Summary Cards */
+.summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+.summary-card { background: #1e293b; border-radius: 10px; padding: 16px; text-align: center; border: 1px solid #334155; }
+.summary-card .number { font-size: 2rem; font-weight: 700; }
+.summary-card .label { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+.card-total .number { color: #f8fafc; }
+.card-pass .number { color: #22c55e; }
+.card-fail .number { color: #ef4444; }
+.card-skip .number { color: #f59e0b; }
+.card-rate .number { color: #38bdf8; }
+
+/* Progress */
+.progress-bar { background: #1e293b; border-radius: 8px; height: 8px; margin-bottom: 20px; overflow: hidden; display: flex; }
+.progress-fill { height: 100%; transition: width 0.3s; border-radius: 8px; }
+.bar-pass { background: #22c55e; }
+.bar-fail { background: #ef4444; }
+.bar-skip { background: #f59e0b; }
+
+/* Status */
+.status-line { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #1e293b; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.idle { background: #64748b; }
+.status-dot.running { background: #22c55e; animation: pulse 1s infinite; }
+.status-dot.done { background: #38bdf8; }
+.status-dot.error { background: #ef4444; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes rowPulse { 0%,100% { background: rgba(56,189,248,0.04); } 50% { background: rgba(56,189,248,0.12); } }
+
+.current-tc { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 2px 12px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); border-radius: 14px; font-size: 0.8rem; font-weight: 600; color: #38bdf8; }
+.current-tc .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(56,189,248,0.3); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+.tc-table tbody tr.row-running { border-left: 3px solid #38bdf8; animation: rowPulse 1.5s ease-in-out infinite; }
+.tc-table tbody tr.row-running td:first-child::before { content: ''; display: inline-block; width: 10px; height: 10px; border: 2px solid rgba(56,189,248,0.3); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 6px; vertical-align: middle; }
+
+.btn-reset { background: linear-gradient(135deg, #d97706, #f59e0b); color: white; margin-top: 8px; font-size: 0.82rem; padding: 8px 16px; }
+.btn-reset:hover { background: linear-gradient(135deg, #b45309, #d97706); }
+.btn-reset:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Elapsed Time */
+.elapsed { color: #64748b; font-size: 0.8rem; margin-left: auto; }
+
+/* TC Table */
+.tc-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tc-table thead th { background: #1e293b; padding: 10px 12px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; text-align: left; border-bottom: 2px solid #334155; position: sticky; top: 0; }
+.tc-table tbody td { padding: 10px 12px; font-size: 0.83rem; border-bottom: 1px solid #1e293b; }
+.tc-table tbody td:first-child { white-space: nowrap; }
+.tc-table tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+.tc-table tbody tr.row-pass { border-left: 3px solid #22c55e; }
+.tc-table tbody tr.row-fail { border-left: 3px solid #ef4444; background: rgba(239, 68, 68, 0.05); }
+.tc-table tbody tr.row-skip { border-left: 3px solid #f59e0b; }
+
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; }
+.badge-pass { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+.badge-fail { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.badge-skip { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+
+.screenshot-link { color: #38bdf8; text-decoration: none; font-size: 0.75rem; }
+.screenshot-link:hover { text-decoration: underline; }
+
+/* Log */
+.log-section { margin-top: 20px; }
+.log-section h3 { color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.log-output { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-family: 'Consolas', 'D2Coding', monospace; font-size: 0.78rem; max-height: 300px; overflow-y: auto; white-space: pre-wrap; color: #94a3b8; line-height: 1.6; }
+.log-pass { color: #22c55e; }
+.log-fail { color: #ef4444; font-weight: 600; }
+.log-skip { color: #f59e0b; }
+.log-info { color: #38bdf8; }
+.log-system { color: #a78bfa; }
+
+/* Instructions */
+.instructions { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.instructions h4 { color: #f8fafc; font-size: 0.9rem; margin-bottom: 8px; }
+.instructions p { color: #94a3b8; font-size: 0.8rem; line-height: 1.6; }
+.instructions code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #38bdf8; font-size: 0.78rem; }
+
+/* ========== Tabs ========== */
+.tab-bar { display:flex; gap:0; border-bottom:2px solid #334155; margin-bottom:0; background:#1e293b; }
+.tab-btn { padding:10px 24px; background:transparent; border:none; color:#64748b; font-size:0.85rem; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all .2s; }
+.tab-btn:hover { color:#94a3b8; background:rgba(56,189,248,.03); }
+.tab-btn.active { color:#38bdf8; border-bottom-color:#38bdf8; background:rgba(56,189,248,.05); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* ========== Mapping Tab ========== */
+.map-config { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; padding:16px 0; }
+.map-config .form-group { margin-bottom:0; flex:1; min-width:180px; }
+.map-config .form-group select { width:100%; }
+.btn-analyze { padding:8px 20px; border:none; border-radius:8px; font-size:0.85rem; font-weight:600; cursor:pointer; background:linear-gradient(135deg,#7c3aed,#8b5cf6); color:white; white-space:nowrap; transition:all .2s; }
+.btn-analyze:hover { background:linear-gradient(135deg,#6d28d9,#7c3aed); transform:translateY(-1px); }
+.btn-analyze:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+.map-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:16px; }
+@media(max-width:900px){ .map-stats{grid-template-columns:repeat(3,1fr);} }
+.map-stat { background:#1e293b; border-radius:8px; padding:10px; text-align:center; border:1px solid #334155; }
+.map-stat .n { font-size:1.3rem; font-weight:700; } .map-stat .l { font-size:0.68rem; color:#64748b; margin-top:2px; }
+
+.map-legend { display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+.map-legend-item { display:flex; align-items:center; gap:5px; font-size:0.72rem; color:#94a3b8; }
+.map-legend-dot { width:9px; height:9px; border-radius:3px; }
+
+/* Tree nodes for mapping */
+.mtree ul { list-style:none; padding-left:0; }
+.mtree li { position:relative; padding-left:22px; }
+.mtree li::before { content:''; position:absolute; left:7px; top:0; bottom:0; width:1px; background:#334155; }
+.mtree li::after  { content:''; position:absolute; left:7px; top:13px; width:11px; height:1px; background:#334155; }
+.mtree li:last-child::before { height:13px; }
+
+.mnode { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; margin:2px 0; border-radius:6px; font-size:0.8rem; }
+.mnode-sys  { background:rgba(56,189,248,.06); border:1px solid rgba(56,189,248,.15); }
+.mnode-cat  { background:rgba(34,197,94,.06); border:1px solid rgba(34,197,94,.15); }
+.mnode-sub  { background:rgba(251,146,60,.06); border:1px solid rgba(251,146,60,.15); }
+.mnode .cnt { font-size:0.62rem; background:rgba(56,189,248,.12); color:#38bdf8; padding:1px 5px; border-radius:8px; font-weight:700; }
+
+.tc-chip { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.62rem; font-weight:600; font-family:Consolas,monospace; margin:1px; transition:all .15s; }
+.tc-chip:hover { transform:scale(1.08); }
+.tc-auto-in   { background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.25); }
+.tc-auto-out  { background:rgba(251,146,60,.12); color:#fb923c; border:1px solid rgba(251,146,60,.2); }
+.tc-manual-in { background:rgba(56,189,248,.1); color:#38bdf8; border:1px solid rgba(56,189,248,.2); }
+.tc-manual-out{ background:rgba(148,163,184,.08); color:#64748b; border:1px solid rgba(148,163,184,.12); }
+
+.map-filter-bar { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+.mf-btn { padding:4px 12px; border-radius:16px; border:1px solid #334155; background:transparent; color:#94a3b8; font-size:0.72rem; cursor:pointer; transition:all .15s; }
+.mf-btn:hover { border-color:#38bdf8; color:#38bdf8; }
+.mf-btn.active { background:rgba(56,189,248,.12); border-color:#38bdf8; color:#38bdf8; font-weight:600; }
+
+.map-search { padding:5px 12px; background:#0f172a; border:1px solid #334155; border-radius:16px; color:#e2e8f0; font-size:0.78rem; outline:none; width:180px; }
+.map-search:focus { border-color:#38bdf8; }
+
+/* System badges for mapping */
+.badge.b-erp  { background:rgba(56,189,248,.12); color:#38bdf8; }
+.badge.b-biz  { background:rgba(168,85,247,.12); color:#a855f7; }
+.badge.b-apti { background:rgba(34,197,94,.12); color:#22c55e; }
+.badge.b-noti { background:rgba(251,146,60,.12); color:#fb923c; }
+.badge.b-api  { background:rgba(236,72,153,.12); color:#ec4899; }
+
+.map-placeholder { text-align:center; padding:60px 20px; color:#475569; }
+.map-placeholder h3 { font-size:1rem; color:#64748b; margin-bottom:8px; }
+.map-placeholder p { font-size:0.82rem; line-height:1.6; }
+
+/* Mapping grid layout */
+.map-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media(max-width:1000px){ .map-grid{grid-template-columns:1fr;} }
+.map-box { background:#1e293b; border-radius:10px; padding:14px; border:1px solid #334155; }
+.map-box-title { font-size:0.9rem; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.map-box-full { grid-column:1/-1; }
+
+.mtree details>summary { list-style:none; cursor:pointer; }
+.mtree details>summary::-webkit-details-marker { display:none; }
+.mtoggle { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:3px; background:rgba(148,163,184,.08); font-size:0.55rem; color:#94a3b8; transition:all .15s; }
+.mtree details[open]>summary .mtoggle { transform:rotate(90deg); background:rgba(56,189,248,.12); color:#38bdf8; }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>XpERP <span>TC Runner</span> - 간편전자고지서 QA</h1>
+    <div class="version">
+        <span id="scriptVersion">Script</span> | <span id="currentTime"></span>
+        <span class="conn-badge disconnected" id="connBadge">Offline</span>
+    </div>
+</div>
+
+<div class="main">
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+        <button class="tab-btn" onclick="switchTab('mapping',this)">🗺️ 메뉴 트리 매핑</button>
+        <button class="tab-btn active" onclick="switchTab('runner',this)">▶ TC Runner</button>
+    </div>
+
+    <!-- ===== Tab: Menu Tree Mapping ===== -->
+    <div class="tab-content" id="tab-mapping">
+        <div class="results-panel">
+            <!-- Config: file selection -->
+            <div class="map-config">
+                <div class="form-group">
+                    <label style="font-size:.75rem;color:#94a3b8;">UID 문서 (기획안)</label>
+                    <select id="mapUidFile">
+                        <option value="">-- 선택 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:.75rem;color:#94a3b8;">TC 문서 (Excel)</label>
+                    <select id="mapTcFile">
+                        <option value="">-- 선택 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:.75rem;color:#94a3b8;">실행 스크립트</label>
+                    <select id="mapScriptFile">
+                        <option value="">-- 선택 (선택사항) --</option>
+                    </select>
+                </div>
+                <button class="btn-analyze" id="btnAnalyze" onclick="analyzeMapping()">🗺️ 메뉴 트리 매핑 분석</button>
+                <button style="background:#334155;color:#e2e8f0;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.75rem;" onclick="loadMappingFiles()" title="파일 목록 새로고침">🔄</button>
+            </div>
+
+            <!-- Placeholder before analysis -->
+            <div id="mapPlaceholder" class="map-placeholder">
+                <h3>📋 UID 메뉴 트리 × TC 매핑</h3>
+                <p><strong>UID 문서</strong>(기획안)와 <strong>TC 문서</strong>(Excel)를 선택하고<br>
+                   <strong>메뉴 트리 매핑 분석</strong> 버튼을 누르면<br>
+                   기획안의 UID 메뉴 구조에 TC가 매핑된 트리 시각화를 생성합니다.<br><br>
+                   <span style="color:#64748b;">스크립트 파일을 함께 선택하면 자동화 구현 여부도 표시됩니다.</span>
+                </p>
+            </div>
+
+            <!-- Results (hidden until analysis) -->
+            <div id="mapResults" style="display:none;">
+                <!-- Stats -->
+                <div class="map-stats" id="mapStats"></div>
+
+                <!-- Legend -->
+                <div class="map-legend">
+                    <div class="map-legend-item"><div class="map-legend-dot" style="background:#4ade80"></div>자동화Y + 스크립트</div>
+                    <div class="map-legend-item"><div class="map-legend-dot" style="background:#fb923c"></div>자동화Y + 미구현</div>
+                    <div class="map-legend-item"><div class="map-legend-dot" style="background:#38bdf8"></div>수동 + 스크립트</div>
+                    <div class="map-legend-item"><div class="map-legend-dot" style="background:#475569"></div>수동 전용</div>
+                </div>
+
+                <!-- Filters -->
+                <div class="map-filter-bar">
+                    <input type="text" class="map-search" placeholder="TC ID 검색..." oninput="mapFilterTC(this.value)">
+                    <button class="mf-btn active" onclick="mapFilterSys('all',this)">전체</button>
+                </div>
+
+                <!-- Tree Grid -->
+                <div class="map-grid" id="mapGrid"></div>
+            </div>
+        </div>
+    </div><!-- /tab-mapping -->
+
+    <!-- ===== Tab: TC Runner ===== -->
+    <div class="tab-content active" id="tab-runner">
+        <div class="runner-layout">
+            <!-- Left: Config Panel -->
+            <div class="config-panel">
+                <h3>테스트 설정</h3>
+
+                <div class="form-group">
+                    <label>실행 스크립트</label>
+                    <select id="cfgScript" onchange="onScriptChange()">
+                        <option value="">서버 연결 후 자동 로드...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>대상 URL</label>
+                    <input type="text" id="cfgUrl" value="https://devel.xperp.co.kr/login.do">
+                </div>
+                <div class="form-group">
+                    <label>사용자 ID</label>
+                    <input type="text" id="cfgUserId" value="qa00005">
+                </div>
+                <div class="form-group">
+                    <label>비밀번호</label>
+                    <input type="password" id="cfgUserPw" value="a123456789">
+                </div>
+                <div class="form-group">
+                    <label>단지 코드</label>
+                    <input type="text" id="cfgDangiCode" value="00130">
+                </div>
+                <div class="form-group">
+                    <label>Slow Mo (ms)</label>
+                    <input type="number" id="cfgSlowMo" value="300" min="0" max="2000" step="50">
+                </div>
+
+                <div class="divider"></div>
+
+                <h3>실행 옵션</h3>
+                <div class="form-group">
+                    <label>브라우저</label>
+                    <select id="cfgBrowser">
+                        <option value="chrome">Chrome</option>
+                        <option value="edge">Edge</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="cfgHeadless"> Headless 모드
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="cfgScreenshot" checked> FAIL 시 스크린샷 저장
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <button class="btn btn-primary" id="btnRun" onclick="runTest()">
+                    ▶ 테스트 실행
+                </button>
+                <button class="btn btn-stop" id="btnStop" onclick="stopTest()" style="display:none;">
+                    ■ 테스트 중지
+                </button>
+                <button class="btn btn-report" id="btnReport" onclick="openReport()" style="display:none;">
+                    📊 HTML 리포트 보기
+                </button>
+                <button class="btn btn-reset" id="btnReset" onclick="resetData()">
+                    🗑️ 데이터 초기화
+                </button>
+
+                <div class="divider"></div>
+
+                <div class="instructions" id="instrOffline">
+                    <h4>서버 모드 (권장)</h4>
+                    <p>터미널에서 아래 명령어로 서버를 실행하면<br>
+                       이 UI에서 직접 테스트를 시작/중지할 수 있습니다.</p>
+                    <p style="margin-top:8px; color:#22c55e;"><code>python 5_TC_Runner_Server.py</code></p>
+                    <p style="margin-top:8px;">서버 실행 후 <code>http://localhost:8089</code> 접속</p>
+                </div>
+
+                <div class="instructions" id="instrOnline" style="display:none;">
+                    <h4>서버 연결됨</h4>
+                    <p>▶ 버튼으로 테스트를 바로 실행할 수 있습니다.<br>
+                       실시간 로그와 결과가 자동으로 표시됩니다.</p>
+                </div>
+
+                <div class="divider"></div>
+                <p style="color:#475569; font-size:0.72rem; text-align:center;">
+                    JSON 파일을 이 페이지에 드래그앤드롭하면<br>수동으로 결과를 불러올 수도 있습니다.
+                </p>
+            </div>
+
+            <!-- Right: Results -->
+            <div class="results-panel">
+                <!-- Summary -->
+                <div class="summary">
+                    <div class="summary-card card-total"><div class="number" id="sumTotal">0</div><div class="label">TOTAL</div></div>
+                    <div class="summary-card card-pass"><div class="number" id="sumPass">0</div><div class="label">PASS</div></div>
+                    <div class="summary-card card-fail"><div class="number" id="sumFail">0</div><div class="label">FAIL</div></div>
+                    <div class="summary-card card-skip"><div class="number" id="sumSkip">0</div><div class="label">SKIP</div></div>
+                    <div class="summary-card card-rate"><div class="number" id="sumRate">-</div><div class="label">성공률</div></div>
+                </div>
+
+                <!-- Progress -->
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill bar-pass" id="barPass" style="width:0%"></div>
+                    <div class="progress-fill bar-fail" id="barFail" style="width:0%"></div>
+                    <div class="progress-fill bar-skip" id="barSkip" style="width:0%"></div>
+                </div>
+
+                <!-- Status -->
+                <div class="status-line">
+                    <div class="status-dot idle" id="statusDot"></div>
+                    <span id="statusText">대기 중 — 테스트를 실행하세요</span>
+                    <span class="current-tc" id="currentTc" style="display:none;"><span class="spinner"></span> <span id="currentTcId"></span> 수행 중</span>
+                    <span class="elapsed" id="elapsed"></span>
+                </div>
+
+                <!-- TC Results Table -->
+                <table class="tc-table">
+                    <thead>
+                        <tr>
+                            <th style="width:80px">TC ID</th>
+                            <th>테스트케이스명</th>
+                            <th style="width:70px">결과</th>
+                            <th>상세</th>
+                            <th style="width:75px">수행시간</th>
+                            <th style="width:60px">캡처</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tcTableBody">
+                        <tr><td colspan="6" style="text-align:center; color: #64748b; padding: 40px;">테스트 결과가 여기에 표시됩니다</td></tr>
+                    </tbody>
+                </table>
+
+                <!-- Log Output -->
+                <div class="log-section">
+                    <h3>실행 로그</h3>
+                    <div class="log-output" id="logOutput">서버 연결 대기 중...</div>
+                </div>
+            </div>
+        </div>
+    </div><!-- /tab-runner -->
+</div>
+
+<script>
+// ==========================================
+// 상태 관리
+// ==========================================
+let serverConnected = false;
+let pollTimer = null;
+let logTimer = null;
+let logOffset = 0;
+let elapsedTimer = null;
+let startedAt = null;
+const API = window.location.origin;  // 서버 모드일 때 자동 감지
+
+// ==========================================
+// 시간 표시
+// ==========================================
+function updateTime() {
+    document.getElementById('currentTime').textContent = new Date().toLocaleString('ko-KR');
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// ==========================================
+// 서버 연결 체크
+// ==========================================
+async function checkServer() {
+    try {
+        const res = await fetch(API + '/api/status', { signal: AbortSignal.timeout(2000) });
+        if (res.ok) {
+            const data = await res.json();
+            setConnected(true);
+            loadScripts();  // 스크립트 목록 로드
+            loadMappingFiles();  // 매핑 파일 목록도 미리 로드
+
+            // 이미 실행 중이면 UI 동기화
+            if (data.is_running) {
+                startedAt = new Date(data.started_at);
+                showRunningState();
+                startPolling();
+            } else if (data.has_results) {
+                // 기존 결과 로드
+                loadResultsFromServer();
+            }
+            return;
+        }
+    } catch {}
+    setConnected(false);
+}
+
+function setConnected(connected) {
+    serverConnected = connected;
+    const badge = document.getElementById('connBadge');
+    const instrOff = document.getElementById('instrOffline');
+    const instrOn = document.getElementById('instrOnline');
+
+    if (connected) {
+        badge.className = 'conn-badge connected';
+        badge.textContent = 'Server Connected';
+        instrOff.style.display = 'none';
+        instrOn.style.display = 'block';
+    } else {
+        badge.className = 'conn-badge disconnected';
+        badge.textContent = 'Offline';
+        instrOff.style.display = 'block';
+        instrOn.style.display = 'none';
+    }
+}
+
+// ==========================================
+// 스크립트 목록 로드
+// ==========================================
+async function loadScripts() {
+    try {
+        const res = await fetch(API + '/api/scripts', { signal: AbortSignal.timeout(2000) });
+        if (res.ok) {
+            const data = await res.json();
+            const sel = document.getElementById('cfgScript');
+            sel.innerHTML = '';
+            (data.scripts || []).forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.filename;
+                opt.textContent = s.filename;
+                if (s.filename === data.default) opt.selected = true;
+                sel.appendChild(opt);
+            });
+            onScriptChange();
+        }
+    } catch {}
+}
+
+function onScriptChange() {
+    const sel = document.getElementById('cfgScript');
+    const name = sel.value || '';
+    // 파일명에서 버전 추출 (예: 3_Run_TC_Draft_Test_v8.py → v8)
+    const match = name.match(/_v(\d+)\.py$/);
+    const ver = match ? 'Script v' + match[1] : name.replace('.py', '');
+    document.getElementById('scriptVersion').textContent = ver || 'Script';
+}
+
+// 초기 + 주기적 연결 확인
+checkServer();
+setInterval(() => { if (!serverConnected) checkServer(); }, 5000);
+
+// ==========================================
+// 테스트 실행/중지
+// ==========================================
+async function runTest() {
+    if (serverConnected) {
+        // 서버 모드: API 호출
+        const config = {
+            url: document.getElementById('cfgUrl').value,
+            user_id: document.getElementById('cfgUserId').value,
+            user_pw: document.getElementById('cfgUserPw').value,
+            dangi_code: document.getElementById('cfgDangiCode').value,
+            slow_mo: parseInt(document.getElementById('cfgSlowMo').value),
+            browser: document.getElementById('cfgBrowser').value,
+            headless: document.getElementById('cfgHeadless').checked,
+            screenshot: document.getElementById('cfgScreenshot').checked,
+        };
+
+        const selectedScript = document.getElementById('cfgScript').value || null;
+
+        try {
+            const res = await fetch(API + '/api/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ config, script: selectedScript }),
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+                clearLog();
+                addLog(`테스트 실행 요청 성공. [${selectedScript || 'default'}] 스크립트를 시작합니다...`, 'system');
+                startedAt = new Date();
+                showRunningState();
+                startPolling();
+            } else {
+                addLog('실행 실패: ' + data.error, 'fail');
+            }
+        } catch (err) {
+            addLog('서버 통신 오류: ' + err.message, 'fail');
+        }
+    } else {
+        // 오프라인 모드: 파일 선택
+        addLog('서버 미연결 — JSON 파일을 직접 불러옵니다.', 'info');
+        pickJsonFile();
+    }
+}
+
+async function stopTest() {
+    if (serverConnected) {
+        try {
+            const res = await fetch(API + '/api/stop', { method: 'POST' });
+            const data = await res.json();
+            addLog(data.ok ? '테스트 중지 요청 완료' : '중지 실패: ' + data.error, 'system');
+        } catch (err) {
+            addLog('서버 통신 오류: ' + err.message, 'fail');
+        }
+    }
+    showIdleState();
+    stopPolling();
+}
+
+// ==========================================
+// 실시간 폴링
+// ==========================================
+function startPolling() {
+    logOffset = 0;
+    // 로그 폴링 (1초)
+    logTimer = setInterval(pollLogs, 1000);
+    // 상태+결과 폴링 (2초)
+    pollTimer = setInterval(pollStatus, 2000);
+    // 경과 시간 표시
+    elapsedTimer = setInterval(updateElapsed, 1000);
+}
+
+function stopPolling() {
+    clearInterval(logTimer);
+    clearInterval(pollTimer);
+    clearInterval(elapsedTimer);
+    logTimer = null;
+    pollTimer = null;
+    elapsedTimer = null;
+}
+
+async function pollLogs() {
+    try {
+        const res = await fetch(API + `/api/logs?since=${logOffset}`);
+        const data = await res.json();
+        if (data.logs && data.logs.length > 0) {
+            data.logs.forEach(line => {
+                let type = '';
+                if (line.includes('PASS')) type = 'pass';
+                else if (line.includes('FAIL')) type = 'fail';
+                else if (line.includes('SKIP')) type = 'skip';
+                else if (line.includes('[SYSTEM]') || line.includes('Phase')) type = 'system';
+                addLog(line, type);
+            });
+            logOffset = data.total;
+        }
+    } catch {}
+}
+
+async function pollStatus() {
+    try {
+        const res = await fetch(API + '/api/status');
+        const data = await res.json();
+
+        if (data.is_running) {
+            // 현재 수행 중인 TC_ID 표시
+            updateCurrentTc(data.current_tc);
+            // 실행 중 — 실시간 결과 테이블 갱신
+            await loadResultsFromServer(true);
+        } else {
+            // 테스트 종료됨
+            updateCurrentTc(null);
+            stopPolling();
+            showIdleState();
+            addLog('── 테스트가 완료되었습니다 ──', 'system');
+
+            // 최종 결과 로드
+            await loadResultsFromServer(false);
+            document.getElementById('btnReport').style.display = 'block';
+        }
+    } catch {}
+}
+
+async function loadResultsFromServer(isLive = false) {
+    try {
+        const res = await fetch(API + '/api/results');
+        if (res.ok) {
+            const data = await res.json();
+            renderResults(data, isLive);
+        }
+    } catch {}
+}
+
+// ==========================================
+// 경과 시간
+// ==========================================
+function updateElapsed() {
+    if (!startedAt) return;
+    const diff = Math.floor((new Date() - startedAt) / 1000);
+    const m = Math.floor(diff / 60);
+    const s = diff % 60;
+    document.getElementById('elapsed').textContent = `${m}분 ${s}초 경과`;
+}
+
+// ==========================================
+// UI 상태 전환
+// ==========================================
+function showRunningState() {
+    document.getElementById('btnRun').style.display = 'none';
+    document.getElementById('btnStop').style.display = 'block';
+    document.getElementById('btnReport').style.display = 'none';
+    document.getElementById('btnReset').disabled = true;
+    setStatus('running', '테스트 실행 중...');
+    // 설정 비활성화
+    document.querySelectorAll('.config-panel input, .config-panel select').forEach(el => el.disabled = true);
+}
+
+function showIdleState() {
+    document.getElementById('btnRun').style.display = 'block';
+    document.getElementById('btnStop').style.display = 'none';
+    document.getElementById('btnReset').disabled = false;
+    document.getElementById('elapsed').textContent = '';
+    updateCurrentTc(null);
+    // 설정 활성화
+    document.querySelectorAll('.config-panel input, .config-panel select').forEach(el => el.disabled = false);
+}
+
+// ==========================================
+// 결과 렌더링
+// ==========================================
+function renderResults(data, isLive = false) {
+    const results = data.results || [];
+    const tbody = document.getElementById('tcTableBody');
+    tbody.innerHTML = '';
+
+    let pass = 0, fail = 0, skip = 0;
+
+    results.forEach(r => {
+        if (r.status === 'PASS') pass++;
+        else if (r.status === 'FAIL') fail++;
+        else skip++;
+
+        const tr = document.createElement('tr');
+        tr.className = `row-${r.status.toLowerCase()}`;
+
+        let screenshotHtml = '-';
+        if (r.screenshot) {
+            // 서버 모드: /screenshots/ 경로로 서빙
+            const parts = r.screenshot.replace(/\\/g, '/').split('/');
+            const idx = parts.indexOf('screenshots');
+            if (idx >= 0) {
+                const relPath = parts.slice(idx).join('/');
+                screenshotHtml = `<a class="screenshot-link" href="/${relPath}" target="_blank">📸</a>`;
+            }
+        }
+
+        tr.innerHTML = `
+            <td><strong>${r.tc_id}</strong></td>
+            <td>${escHtml(r.tc_name)}</td>
+            <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+            <td style="color:#94a3b8; font-size:0.78rem;">${escHtml((r.detail || '').substring(0, 60))}</td>
+            <td style="color:#64748b; font-size:0.78rem;">${r.duration_str || r.timestamp || ''}</td>
+            <td style="text-align:center">${screenshotHtml}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    const total = results.length;
+    const rate = total > 0 ? Math.round(pass / total * 100) : 0;
+    document.getElementById('sumTotal').textContent = total;
+    document.getElementById('sumPass').textContent = pass;
+    document.getElementById('sumFail').textContent = fail;
+    document.getElementById('sumSkip').textContent = skip;
+    document.getElementById('sumRate').textContent = rate + '%';
+
+    // 프로그레스 바
+    if (total > 0) {
+        document.getElementById('barPass').style.width = (pass/total*100) + '%';
+        document.getElementById('barFail').style.width = (fail/total*100) + '%';
+        document.getElementById('barSkip').style.width = (skip/total*100) + '%';
+    }
+
+    // 실행 중에는 상태/로그 메시지 생략, 완료 시에만 표시
+    if (!isLive) {
+        setStatus('done', `테스트 완료 — ${total}건 (PASS: ${pass}, FAIL: ${fail}, SKIP: ${skip})`);
+
+        if (data.test_date) addLog(`실행일시: ${data.test_date}`, 'info');
+        if (data.script_version) addLog(`스크립트: ${data.script_version}`, 'info');
+        // 총 소요시간 표시
+        if (data.summary && data.summary.total_duration_str) {
+            addLog(`총 소요시간: ${data.summary.total_duration_str}`, 'info');
+        }
+    }
+}
+
+function escHtml(str) {
+    return str ? str.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+}
+
+// ==========================================
+// 상태/로그 헬퍼
+// ==========================================
+function setStatus(state, text) {
+    document.getElementById('statusDot').className = `status-dot ${state}`;
+    document.getElementById('statusText').textContent = text;
+}
+
+function addLog(msg, type) {
+    const log = document.getElementById('logOutput');
+    const span = document.createElement('span');
+    span.className = type ? `log-${type}` : '';
+    span.textContent = msg + '\n';
+    log.appendChild(span);
+    log.scrollTop = log.scrollHeight;
+}
+
+function clearLog() {
+    document.getElementById('logOutput').innerHTML = '';
+}
+
+// ==========================================
+// HTML 리포트 열기
+// ==========================================
+function openReport() {
+    if (serverConnected) {
+        window.open(API + '/report', '_blank');
+    }
+}
+
+// ==========================================
+// 현재 수행 중인 TC_ID 표시
+// ==========================================
+function updateCurrentTc(tcId) {
+    const el = document.getElementById('currentTc');
+    const idEl = document.getElementById('currentTcId');
+    if (tcId) {
+        idEl.textContent = tcId;
+        el.style.display = 'inline-flex';
+    } else {
+        el.style.display = 'none';
+        idEl.textContent = '';
+    }
+    // TC 테이블 행 하이라이트
+    document.querySelectorAll('.tc-table tbody tr.row-running').forEach(tr => tr.classList.remove('row-running'));
+    if (tcId) {
+        document.querySelectorAll('.tc-table tbody tr').forEach(tr => {
+            const firstTd = tr.querySelector('td:first-child strong');
+            if (firstTd && firstTd.textContent.trim() === tcId) {
+                tr.classList.add('row-running');
+            }
+        });
+    }
+}
+
+// ==========================================
+// 데이터 초기화
+// ==========================================
+async function resetData() {
+    if (!confirm('테스트 결과를 모두 삭제하시겠습니까?\n(JSON, HTML 리포트, 스크린샷, 로그)')) return;
+
+    try {
+        const res = await fetch(API + '/api/reset', { method: 'POST' });
+        const data = await res.json();
+
+        if (data.ok) {
+            // UI 클리어
+            document.getElementById('sumTotal').textContent = '0';
+            document.getElementById('sumPass').textContent = '0';
+            document.getElementById('sumFail').textContent = '0';
+            document.getElementById('sumSkip').textContent = '0';
+            document.getElementById('sumRate').textContent = '-';
+            document.getElementById('barPass').style.width = '0%';
+            document.getElementById('barFail').style.width = '0%';
+            document.getElementById('barSkip').style.width = '0%';
+            document.getElementById('tcTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; color: #64748b; padding: 40px;">테스트 결과가 여기에 표시됩니다</td></tr>';
+            document.getElementById('btnReport').style.display = 'none';
+            clearLog();
+            setStatus('idle', '대기 중 — 테스트를 실행하세요');
+            addLog('🗑️ 화면 초기화 완료', 'system');
+        } else {
+            addLog('초기화 실패: ' + data.error, 'fail');
+        }
+    } catch (err) {
+        addLog('서버 통신 오류: ' + err.message, 'fail');
+    }
+}
+
+// ==========================================
+// 오프라인: JSON 파일 선택
+// ==========================================
+function pickJsonFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const data = JSON.parse(ev.target.result);
+                renderResults(data);
+                addLog('결과 파일 로드 완료!', 'info');
+            } catch (err) {
+                addLog('JSON 파싱 오류: ' + err.message, 'fail');
+            }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+// ==========================================
+// 탭 전환
+// ==========================================
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tabId).classList.add('active');
+    // 매핑 탭 진입 시 파일 목록 로드
+    if (tabId === 'mapping' && serverConnected) loadMappingFiles();
+}
+
+// ==========================================
+// 매핑 탭: 파일 목록 로드
+// ==========================================
+async function loadMappingFiles() {
+    try {
+        const res = await fetch(API + '/api/files', { signal: AbortSignal.timeout(3000) });
+        if (!res.ok) { console.warn('[Mapping] /api/files responded', res.status); return; }
+        const data = await res.json();
+        const files = data.files || [];
+        console.log('[Mapping] files loaded:', files.length, 'uid:', files.filter(f=>f.type==='uid').length);
+
+        // UID 문서 목록 (json, pdf)
+        const uidSel = document.getElementById('mapUidFile');
+        const curUid = uidSel.value;
+        uidSel.innerHTML = '<option value="">-- 선택 --</option>';
+        files.filter(f => f.type === 'uid').forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.filename; opt.textContent = f.filename;
+            uidSel.appendChild(opt);
+        });
+        if (curUid) uidSel.value = curUid;
+        // 자동 선택: uid 파일이 1개면 자동 선택
+        if (!curUid && uidSel.options.length === 2) uidSel.selectedIndex = 1;
+
+        // TC Excel 파일 목록
+        const tcSel = document.getElementById('mapTcFile');
+        const curTc = tcSel.value;
+        tcSel.innerHTML = '<option value="">-- 선택 --</option>';
+        files.filter(f => f.type === 'excel').forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.filename; opt.textContent = f.filename;
+            tcSel.appendChild(opt);
+        });
+        if (curTc) tcSel.value = curTc;
+
+        // Script 파일 목록
+        const scrSel = document.getElementById('mapScriptFile');
+        const curScr = scrSel.value;
+        scrSel.innerHTML = '<option value="">-- 선택 (선택사항) --</option>';
+        files.filter(f => f.type === 'script').forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.filename; opt.textContent = f.filename;
+            scrSel.appendChild(opt);
+        });
+        if (curScr) scrSel.value = curScr;
+    } catch (err) {
+        console.error('[Mapping] loadMappingFiles error:', err);
+    }
+}
+
+// ==========================================
+// 매핑 분석 실행
+// ==========================================
+async function analyzeMapping() {
+    const uidFile = document.getElementById('mapUidFile').value;
+    if (!uidFile) { alert('UID 문서(기획안)를 선택하세요.'); return; }
+    const tcFile = document.getElementById('mapTcFile').value;
+    if (!tcFile) { alert('TC 문서(Excel)를 선택하세요.'); return; }
+    const scriptFile = document.getElementById('mapScriptFile').value;
+
+    const btn = document.getElementById('btnAnalyze');
+    btn.disabled = true; btn.textContent = '분석 중...';
+
+    try {
+        const res = await fetch(API + '/api/analyze-mapping', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uid_file: uidFile, tc_file: tcFile, script_file: scriptFile }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+            renderMapping(data);
+        } else {
+            alert('분석 실패: ' + (data.error || '알 수 없는 오류'));
+        }
+    } catch (e) {
+        alert('서버 통신 오류: ' + e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = '🗺️ 메뉴 트리 매핑 분석';
+    }
+}
+
+// ==========================================
+// 매핑 결과 렌더링
+// ==========================================
+let _mapData = null;
+function renderMapping(data) {
+    _mapData = data;
+    document.getElementById('mapPlaceholder').style.display = 'none';
+    document.getElementById('mapResults').style.display = 'block';
+
+    const s = data.stats;
+    const hasScript = data.script_tcs.length > 0;
+
+    // Stats
+    let statsHtml = `
+        <div class="map-stat"><div class="n" style="color:#f8fafc">${s.total_tc}</div><div class="l">전체 TC</div></div>
+        <div class="map-stat"><div class="n" style="color:#4ade80">${s.auto_y}</div><div class="l">자동화 Y</div></div>
+        <div class="map-stat"><div class="n" style="color:#94a3b8">${s.auto_n}</div><div class="l">수동 N</div></div>`;
+    if (hasScript) {
+        statsHtml += `<div class="map-stat"><div class="n" style="color:#38bdf8">${s.in_script}</div><div class="l">스크립트 구현</div></div>`;
+        statsHtml += `<div class="map-stat"><div class="n" style="color:#fb923c">${s.not_in_script}</div><div class="l">미구현</div></div>`;
+    }
+    statsHtml += `<div class="map-stat"><div class="n" style="color:#a855f7">${s.systems_count}</div><div class="l">시스템</div></div>`;
+    if (s.uid_screens) statsHtml += `<div class="map-stat"><div class="n" style="color:#38bdf8">${s.uid_screens}</div><div class="l">UID 화면</div></div>`;
+    document.getElementById('mapStats').innerHTML = statsHtml;
+
+    // UID title
+    if (data.uid_title) {
+        document.getElementById('mapStats').insertAdjacentHTML('afterend',
+            `<div style="text-align:center;font-size:.72rem;color:#64748b;margin:-8px 0 12px;">📋 ${escH(data.uid_title)}</div>`);
+    }
+
+    // Filter buttons
+    const filterBar = document.querySelector('.map-filter-bar');
+    const searchInput = filterBar.querySelector('.map-search').outerHTML;
+    let filterHtml = searchInput;
+    filterHtml += `<button class="mf-btn active" onclick="mapFilterSys('all',this)">전체 (${s.total_tc})</button>`;
+    data.systems.forEach(sys => {
+        filterHtml += `<button class="mf-btn" onclick="mapFilterSys('${escH(sys.name)}',this)">${escH(sys.name)} (${sys.tc_count})</button>`;
+    });
+    if (hasScript) {
+        filterHtml += `<button class="mf-btn" onclick="mapFilterSys('__scripted__',this)">스크립트 구현</button>`;
+        filterHtml += `<button class="mf-btn" onclick="mapFilterSys('__notscript__',this)">미구현</button>`;
+    }
+    filterBar.innerHTML = filterHtml;
+
+    // Tree grid
+    renderMappingTree(data.systems);
+}
+
+function escH(s) { return s ? s.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;') : ''; }
+
+function tcChipHtml(tc) {
+    let cls = 'tc-manual-out';
+    if (tc.auto && tc.auto.toUpperCase() === 'Y' && tc.in_script) cls = 'tc-auto-in';
+    else if (tc.auto && tc.auto.toUpperCase() === 'Y' && !tc.in_script) cls = 'tc-auto-out';
+    else if (tc.in_script) cls = 'tc-manual-in';
+    return `<span class="tc-chip ${cls}" data-tc="${escH(tc.tc_id)}" title="${escH(tc.tc_name)}${tc.in_script?' [스크립트✓]':''}">${escH(tc.tc_id)}</span>`;
+}
+
+function renderNodeTree(node, depth) {
+    let html = '';
+    const hasChildren = node.children && node.children.length > 0;
+    const hasTcs = node.tcs && node.tcs.length > 0;
+
+    // 노드 스타일 결정
+    let nodeClass = 'mnode-sub';
+    let icon = node.icon || '📄';
+    if (depth === 0) nodeClass = 'mnode-sys';
+    else if (node.type === 'screen' || node.uid) nodeClass = 'mnode-cat';
+    else if (node.type === 'popup') nodeClass = 'mnode-cat';
+    else if (node.type === 'feature') nodeClass = 'mnode-sub';
+
+    // UID 배지
+    const uidBadge = node.uid ? ` <span style="font-size:.62rem;color:#64748b;background:rgba(100,116,139,.12);padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;">${escH(node.uid)}</span>` : '';
+    const labelSpan = node.label ? ` <span style="font-size:.7rem;color:#64748b;margin-left:2px;">${escH(node.label)}</span>` : '';
+    const countBadge = node.tc_count > 0 ? ` <span class="cnt">${node.tc_count}</span>` : '';
+
+    if (hasChildren || hasTcs) {
+        html += '<li>';
+        html += `<details open><summary><span class="mnode ${nodeClass}"><span class="mtoggle">▶</span> ${icon} <strong>${escH(node.name)}</strong>${labelSpan}${uidBadge}${countBadge}</span></summary>`;
+        html += '<ul>';
+
+        // TC chips 직접 표시
+        if (hasTcs) {
+            html += '<li><div style="display:flex;flex-wrap:wrap;gap:2px;padding:2px 0;">';
+            node.tcs.forEach(tc => { html += tcChipHtml(tc); });
+            html += '</div></li>';
+        }
+
+        // 하위 노드
+        if (hasChildren) {
+            node.children.forEach(child => {
+                html += renderNodeTree(child, depth + 1);
+            });
+        }
+        html += '</ul></details></li>';
+    } else {
+        // 잎 노드 (TC도 children도 없음)
+        html += `<li><span class="mnode ${nodeClass}">${icon} ${escH(node.name)}${labelSpan}${uidBadge}</span></li>`;
+    }
+    return html;
+}
+
+function renderMappingTree(systems) {
+    const grid = document.getElementById('mapGrid');
+    let html = '';
+
+    systems.forEach(sys => {
+        const isWide = sys.tc_count > 20;
+        const badgeCls = sys.badge_class || 'b-erp';
+        html += `<div class="map-box ${isWide?'map-box-full':''}" data-sys="${escH(sys.name)}">`;
+        html += `<div class="map-box-title"><span class="badge ${badgeCls}">${escH(sys.name)}</span> ${escH(sys.label||'')} <span class="cnt">${sys.tc_count} TCs</span></div>`;
+        html += '<div class="mtree"><ul>';
+
+        (sys.children || []).forEach(child => {
+            html += renderNodeTree(child, 0);
+        });
+
+        html += '</ul></div></div>';
+    });
+
+    // Script-only TCs
+    if (_mapData.script_only_tcs && _mapData.script_only_tcs.length > 0) {
+        html += '<div class="map-box map-box-full" data-sys="__extra__">';
+        html += `<div class="map-box-title"><span style="font-size:.68rem;padding:2px 8px;border-radius:8px;background:rgba(251,146,60,.1);color:#fb923c;">스크립트 전용</span> <span class="cnt">${_mapData.script_only_tcs.length}</span> — Excel에 없으나 스크립트에 존재</div>`;
+        html += '<div style="display:flex;flex-wrap:wrap;gap:3px;padding:8px 0;">';
+        _mapData.script_only_tcs.forEach(id => {
+            html += `<span class="tc-chip tc-manual-in" data-tc="${escH(id)}">${escH(id)}</span>`;
+        });
+        html += '</div></div>';
+    }
+
+    grid.innerHTML = html;
+}
+
+// ==========================================
+// 매핑 필터
+// ==========================================
+function mapFilterSys(sys, btn) {
+    document.querySelectorAll('.map-filter-bar .mf-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const boxes = document.querySelectorAll('.map-box');
+    if (sys === 'all') {
+        boxes.forEach(b => b.style.display = '');
+        document.querySelectorAll('.tc-chip').forEach(c => { c.style.display = ''; c.style.opacity = '1'; });
+        return;
+    }
+    if (sys === '__scripted__') {
+        boxes.forEach(b => b.style.display = '');
+        document.querySelectorAll('.tc-chip').forEach(c => {
+            const isIn = c.classList.contains('tc-auto-in') || c.classList.contains('tc-manual-in');
+            c.style.opacity = isIn ? '1' : '0.2';
+        });
+        return;
+    }
+    if (sys === '__notscript__') {
+        boxes.forEach(b => b.style.display = '');
+        document.querySelectorAll('.tc-chip').forEach(c => {
+            const isOut = c.classList.contains('tc-auto-out') || c.classList.contains('tc-manual-out');
+            c.style.opacity = isOut ? '1' : '0.2';
+        });
+        return;
+    }
+    boxes.forEach(b => {
+        b.style.display = b.dataset.sys === sys ? '' : 'none';
+    });
+    document.querySelectorAll('.tc-chip').forEach(c => { c.style.opacity = '1'; });
+}
+
+function mapFilterTC(q) {
+    q = q.trim().toUpperCase();
+    document.querySelectorAll('.tc-chip').forEach(c => {
+        const id = (c.dataset.tc || c.textContent).toUpperCase();
+        if (!q) { c.style.opacity='1'; c.style.transform=''; c.style.boxShadow=''; return; }
+        if (id.includes(q)) { c.style.opacity='1'; c.style.transform='scale(1.15)'; c.style.boxShadow='0 0 6px rgba(56,189,248,.4)'; }
+        else { c.style.opacity='0.2'; c.style.transform=''; c.style.boxShadow=''; }
+    });
+}
+
+// 드래그앤드롭 지원
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.json')) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+            try {
+                renderResults(JSON.parse(ev.target.result));
+                addLog('드래그앤드롭으로 결과 로드 완료!', 'info');
+            } catch (err) {
+                addLog('JSON 파싱 오류: ' + err.message, 'fail');
+            }
+        };
+        reader.readAsText(file);
+    }
+});
+</script>
+</body>
+</html>

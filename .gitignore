@@ -1,0 +1,21 @@
+# Ignore everything by default
+*
+
+# Allow .gitignore itself
+!.gitignore
+
+# Allow output folder path
+!Autotest_AI_2026_Draft/
+!Autotest_AI_2026_Draft/data/
+!Autotest_AI_2026_Draft/data/output/
+
+# Allow source files in output
+!Autotest_AI_2026_Draft/data/output/*.py
+!Autotest_AI_2026_Draft/data/output/*.html
+!Autotest_AI_2026_Draft/data/output/*.xlsx
+!Autotest_AI_2026_Draft/data/output/*.json
+!Autotest_AI_2026_Draft/data/output/*.md
+
+# Exclude temp/lock files
+Autotest_AI_2026_Draft/data/output/~$*
+Autotest_AI_2026_Draft/data/output/.~lock.*
